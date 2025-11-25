@@ -53,6 +53,9 @@ class RestaurantAgent:
         self._search_tool = RestaurantSearchTool(self._llm)
         self._web_search_tool = WebSearchTool(self._llm)
 
+        # At session start, summarize old conversation turns if needed
+        self._memory.summarize_old_turns(self._llm)
+
         if config.DEBUG:
             print("[DEBUG] RestaurantAgent initialized")
 
@@ -94,7 +97,8 @@ class RestaurantAgent:
 
         # Use the action planner to analyze input and create execution plan
         try:
-            conversation_context = self._memory.get_preferences_summary()
+            # Build conversation context including history
+            conversation_context = self._build_conversation_context()
             plan = self._planner.plan(user_input, conversation_context)
 
             if config.DEBUG:
@@ -115,6 +119,14 @@ class RestaurantAgent:
                 response = results[0]
             else:
                 response = self._aggregate_responses(results, plan)
+
+            # Record conversation turn (don't record quit)
+            if primary_intent != Intent.QUIT:
+                self._memory.add_turn(
+                    user_message=user_input,
+                    agent_response=response,
+                    intent=primary_intent.value,
+                )
 
             return response, primary_intent
 
@@ -156,7 +168,38 @@ class RestaurantAgent:
         handler = handlers.get(intent, self._handle_general_chat)
         response = handler(user_input)
 
+        # Record conversation turn for fallback path too
+        if intent != Intent.QUIT:
+            self._memory.add_turn(
+                user_message=user_input,
+                agent_response=response,
+                intent=intent.value,
+            )
+
         return response, intent
+
+    def _build_conversation_context(self) -> str:
+        """
+        Build comprehensive conversation context for the action planner.
+
+        Combines user preferences with conversation history for richer context.
+
+        Returns:
+            Formatted context string.
+        """
+        parts = []
+
+        # User preferences
+        pref_summary = self._memory.get_preferences_summary()
+        if pref_summary and pref_summary != "No preferences recorded yet.":
+            parts.append(f"User Preferences: {pref_summary}")
+
+        # Conversation history (compact form)
+        conv_summary = self._memory.get_conversation_summary_for_prompt()
+        if conv_summary and conv_summary != "This is the start of the conversation.":
+            parts.append(f"Conversation: {conv_summary}")
+
+        return " | ".join(parts) if parts else "New conversation, no prior context."
 
     def _execute_plan(self, plan: ActionPlan) -> List[str]:
         """
@@ -273,6 +316,7 @@ class RestaurantAgent:
             # Build context for general chat
             preferences = self._memory.get_preferences_summary()
             user_name = self._memory.memory.user_name
+            conversation_history = self._memory.get_conversation_context()
 
             user_name_context = f"User's name: {user_name}" if user_name else "User hasn't shared their name"
 
@@ -281,6 +325,7 @@ class RestaurantAgent:
                 preferences=preferences,
                 session_count=self._memory.session_count,
                 user_name_context=user_name_context,
+                conversation_history=conversation_history,
             )
 
             response = self._llm.generate(

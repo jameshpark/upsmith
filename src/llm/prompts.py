@@ -87,6 +87,7 @@ When responding to general conversation:
 - If the topic relates to food or dining, gently guide toward how you can help with restaurants
 - Keep responses concise but friendly
 - Remember you're a food and restaurant expert
+- Reference conversation history when relevant to show continuity
 
 User's preferences (if known):
 {preferences}
@@ -95,9 +96,12 @@ Session context:
 - This is session #{session_count} with this user
 - {user_name_context}
 
+Conversation history:
+{conversation_history}
+
 User message: "{user_input}"
 
-Respond naturally and helpfully."""
+Respond naturally and helpfully, maintaining conversation continuity."""
 
 # Help message - static text for what the assistant can do
 HELP_MESSAGE = """
