@@ -13,6 +13,7 @@ from llm.prompts import (
     HELP_MESSAGE,
     WELCOME_NEW_USER,
     WELCOME_RETURNING_USER,
+    HISTORY_RESPONSE,
 )
 from .memory import MemoryManager
 from .router import Intent, IntentRouter
@@ -144,6 +145,7 @@ class RestaurantAgent:
             Intent.RESTAURANT_SEARCH: self._handle_restaurant_search,
             Intent.PREFERENCE_UPDATE: self._handle_preference_update,
             Intent.FEEDBACK: self._handle_feedback,
+            Intent.HISTORY_QUERY: self._handle_history_query,
             Intent.HELP: self._handle_help,
             Intent.QUIT: self._handle_quit,
         }
@@ -192,6 +194,7 @@ class RestaurantAgent:
             ActionType.RESTAURANT_SEARCH: self._handle_restaurant_search,
             ActionType.PREFERENCE_UPDATE: self._handle_preference_update,
             ActionType.FEEDBACK: self._handle_feedback,
+            ActionType.HISTORY_QUERY: self._handle_history_query,
             ActionType.HELP: self._handle_help,
             ActionType.QUIT: self._handle_quit,
         }
@@ -253,6 +256,7 @@ class RestaurantAgent:
             ActionType.RESTAURANT_SEARCH: Intent.RESTAURANT_SEARCH,
             ActionType.PREFERENCE_UPDATE: Intent.PREFERENCE_UPDATE,
             ActionType.FEEDBACK: Intent.FEEDBACK,
+            ActionType.HISTORY_QUERY: Intent.HISTORY_QUERY,
             ActionType.HELP: Intent.HELP,
             ActionType.QUIT: Intent.QUIT,
         }
@@ -299,19 +303,26 @@ class RestaurantAgent:
         )
 
         if result.success:
-            # Try to extract restaurant names from the recommendation
-            # to add to history (simplified approach)
-            self._try_record_recommendations(result.message)
+            # Extract and save recommended restaurants to memory
+            restaurants = result.data.get("restaurants", [])
+            self._record_recommendations(restaurants)
             return result.message
         else:
             return result.message
 
-    def _try_record_recommendations(self, recommendations: str) -> None:
-        """Try to extract and record restaurant names from recommendations."""
-        # This is a simplified approach - in production, you'd use structured output
-        # For now, we'll just note that recommendations were made
-        if config.DEBUG:
-            print("[DEBUG] Recommendations made (not parsing individual restaurants)")
+    def _record_recommendations(self, restaurants: list[dict]) -> None:
+        """Record recommended restaurants to memory."""
+        for restaurant in restaurants:
+            name = restaurant.get("name", "").strip()
+            cuisine = restaurant.get("cuisine", "Unknown").strip()
+
+            if name:
+                # Check if already recommended (avoid duplicates)
+                existing = self._memory.find_restaurant_by_name(name)
+                if not existing:
+                    self._memory.add_restaurant(name=name, cuisine=cuisine)
+                    if config.DEBUG:
+                        print(f"[DEBUG] Recorded recommendation: {name} ({cuisine})")
 
     def _handle_preference_update(self, user_input: str) -> str:
         """Handle preference updates from user."""
@@ -360,22 +371,35 @@ class RestaurantAgent:
             notes = feedback.get("notes", "")
 
             if restaurant_name:
-                # Try to update existing record
+                # Try to update existing record first
                 updated = self._memory.update_restaurant_feedback(
                     restaurant_name=restaurant_name,
                     feedback=sentiment,
                     notes=notes,
                 )
 
-                if updated:
-                    if sentiment == "positive":
-                        return f"Wonderful! I'm glad you enjoyed {restaurant_name}! I'll keep that in mind for future recommendations."
-                    elif sentiment == "negative":
-                        return f"I'm sorry {restaurant_name} didn't meet your expectations. I'll take that into account and find you something better next time!"
-                    else:
-                        return f"Thanks for letting me know about your experience at {restaurant_name}!"
+                if not updated:
+                    # Restaurant not in history - add it as visited
+                    # This handles cases where user visited a restaurant we didn't recommend
+                    cuisine = feedback.get("cuisine", "Unknown")
+                    self._memory.add_restaurant(
+                        name=restaurant_name,
+                        cuisine=cuisine,
+                        feedback=sentiment,
+                        notes=notes,
+                    )
+                    if config.DEBUG:
+                        print(f"[DEBUG] Added new visited restaurant: {restaurant_name}")
 
-            # General feedback response
+                # Generate response based on sentiment
+                if sentiment == "positive":
+                    return f"Wonderful! I'm glad you enjoyed {restaurant_name}! I'll keep that in mind for future recommendations."
+                elif sentiment == "negative":
+                    return f"I'm sorry {restaurant_name} didn't meet your expectations. I'll take that into account and find you something better next time!"
+                else:
+                    return f"Thanks for letting me know about your experience at {restaurant_name}!"
+
+            # General feedback response (no specific restaurant identified)
             if sentiment == "positive":
                 return "That's great to hear! I love knowing when recommendations hit the mark."
             elif sentiment == "negative":
@@ -387,6 +411,37 @@ class RestaurantAgent:
             if config.DEBUG:
                 print(f"[DEBUG] Feedback processing error: {e}")
             return "Thanks for the feedback! I'll keep that in mind for future recommendations."
+
+    def _handle_history_query(self, user_input: str) -> str:
+        """Handle queries about restaurant history (visited/recommended)."""
+        try:
+            recommended_summary = self._memory.get_recommended_restaurants_summary()
+            visited_summary = self._memory.get_visited_restaurants_summary()
+
+            prompt = HISTORY_RESPONSE.format(
+                user_input=user_input,
+                recommended_restaurants=recommended_summary,
+                visited_restaurants=visited_summary,
+            )
+
+            response = self._llm.generate(
+                prompt=prompt,
+                temperature=0.7,
+                max_output_tokens=500,
+            )
+
+            return response
+
+        except Exception as e:
+            if config.DEBUG:
+                print(f"[DEBUG] History query error: {e}")
+            # Fallback to direct summary
+            visited = self._memory.get_visited_restaurants()
+            if visited:
+                names = [r.name for r in visited]
+                return f"Based on my records, you've been to: {', '.join(names)}"
+            else:
+                return "I don't have any record of restaurants you've visited yet. Would you like me to recommend some places?"
 
     def _handle_help(self, user_input: str) -> str:
         """Handle help requests."""

@@ -18,6 +18,7 @@ class Intent(Enum):
     RESTAURANT_SEARCH = "restaurant_search"
     PREFERENCE_UPDATE = "preference_update"
     FEEDBACK = "feedback"
+    HISTORY_QUERY = "history_query"
     HELP = "help"
     QUIT = "quit"
 
@@ -50,6 +51,14 @@ INTENT_PATTERNS: dict[Intent, list[re.Pattern]] = {
         re.compile(r"(it was|they were) (great|good|okay|bad|terrible|amazing)", re.IGNORECASE),
         re.compile(r"(loved|hated|enjoyed|didn'?t like) (it|the|that)", re.IGNORECASE),
         re.compile(r"(the food|the restaurant|that place) was", re.IGNORECASE),
+    ],
+    Intent.HISTORY_QUERY: [
+        re.compile(r"(which|what).*(restaurant|place)s?.*(have i|i'?ve|did i).*(been|visit|go|went|try|tried)", re.IGNORECASE),
+        re.compile(r"(have i|did i|i'?ve).*(been|visit|go|went|try|tried).*(restaurant|place)", re.IGNORECASE),
+        re.compile(r"(my|show|list|what).*(restaurant|dining|visit).*(history|past|previous)", re.IGNORECASE),
+        re.compile(r"(where have i|places i'?ve) (been|eaten|visited|tried)", re.IGNORECASE),
+        re.compile(r"(what|which).*(you.*)?(recommended|suggested)", re.IGNORECASE),
+        re.compile(r"(restaurants?|places?).*(so far|already|before)", re.IGNORECASE),
     ],
 }
 
@@ -140,6 +149,7 @@ class IntentRouter:
                 "RESTAURANT_SEARCH": Intent.RESTAURANT_SEARCH,
                 "PREFERENCE_UPDATE": Intent.PREFERENCE_UPDATE,
                 "FEEDBACK": Intent.FEEDBACK,
+                "HISTORY_QUERY": Intent.HISTORY_QUERY,
                 "HELP": Intent.HELP,
                 "QUIT": Intent.QUIT,
             }

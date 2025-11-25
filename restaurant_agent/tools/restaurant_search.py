@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from config import config
@@ -45,7 +46,7 @@ class RestaurantSearchTool(BaseTool):
             history: Restaurant history summary.
 
         Returns:
-            ToolResult with restaurant recommendations.
+            ToolResult with restaurant recommendations and structured restaurant data.
         """
         preferences = kwargs.get("preferences", "No preferences recorded")
         history = kwargs.get("history", "No previous recommendations")
@@ -57,17 +58,41 @@ class RestaurantSearchTool(BaseTool):
                 history=history,
             )
 
-            response = self._llm.generate(
-                prompt=prompt,
-                temperature=0.8,  # Higher creativity for varied recommendations
-                max_output_tokens=1500,  # Allow for detailed recommendations
-            )
+            response = self._llm.generate_json(prompt)
+
+            # Parse JSON response
+            json_str = response.strip()
+            if json_str.startswith("```"):
+                lines = json_str.split("\n")
+                json_str = "\n".join(
+                    line for line in lines
+                    if not line.startswith("```")
+                )
+
+            result_data = json.loads(json_str)
+
+            conversational_response = result_data.get("response", "")
+            restaurants = result_data.get("restaurants", [])
 
             if config.DEBUG:
-                print(f"[DEBUG] Restaurant search completed")
+                print(f"[DEBUG] Restaurant search completed - found {len(restaurants)} restaurants")
+                for r in restaurants:
+                    print(f"[DEBUG]   - {r.get('name', 'Unknown')} ({r.get('cuisine', 'Unknown')})")
 
             return ToolResult.ok(
-                data={"recommendations": response},
+                data={
+                    "recommendations": conversational_response,
+                    "restaurants": restaurants,
+                },
+                message=conversational_response,
+            )
+
+        except json.JSONDecodeError as e:
+            if config.DEBUG:
+                print(f"[DEBUG] JSON parse error in restaurant search: {e}")
+            # Fallback: treat entire response as text
+            return ToolResult.ok(
+                data={"recommendations": response, "restaurants": []},
                 message=response,
             )
 

@@ -340,3 +340,87 @@ class MemoryManager:
     def is_returning_user(self) -> bool:
         """Check if this is a returning user."""
         return self._memory.session_count > 1
+
+    def get_visited_restaurants(self) -> list[RestaurantRecord]:
+        """
+        Get restaurants the user has actually visited (provided feedback on).
+
+        Returns:
+            List of RestaurantRecords with user_feedback set.
+        """
+        return [
+            r for r in self._memory.restaurant_history
+            if r.user_feedback is not None
+        ]
+
+    def get_recommended_restaurants(self) -> list[RestaurantRecord]:
+        """
+        Get all restaurants that have been recommended to the user.
+
+        Returns:
+            List of all RestaurantRecords.
+        """
+        return self._memory.restaurant_history.copy()
+
+    def get_visited_restaurants_summary(self) -> str:
+        """
+        Get a human-readable summary of restaurants the user has visited.
+
+        Returns:
+            Summary string of visited restaurants with feedback.
+        """
+        visited = self.get_visited_restaurants()
+
+        if not visited:
+            return "You haven't provided feedback on any restaurants yet."
+
+        lines = []
+        for r in visited:
+            feedback_text = {
+                "positive": "loved it",
+                "negative": "didn't enjoy it",
+                "neutral": "had a neutral experience"
+            }.get(r.user_feedback or "", "visited")
+
+            line = f"- {r.name} ({r.cuisine}) - {feedback_text}"
+            if r.notes:
+                line += f": {r.notes}"
+            lines.append(line)
+
+        return "\n".join(lines)
+
+    def get_recommended_restaurants_summary(self) -> str:
+        """
+        Get a human-readable summary of all recommended restaurants.
+
+        Returns:
+            Summary string of recommended restaurants.
+        """
+        recommended = self.get_recommended_restaurants()
+
+        if not recommended:
+            return "I haven't recommended any restaurants to you yet."
+
+        lines = []
+        for r in recommended:
+            visited_marker = "✓" if r.user_feedback else ""
+            line = f"- {r.name} ({r.cuisine}) {visited_marker}"
+            lines.append(line)
+
+        return "\n".join(lines)
+
+    def find_restaurant_by_name(self, name: str) -> RestaurantRecord | None:
+        """
+        Find a restaurant record by name (case-insensitive).
+
+        Args:
+            name: Restaurant name to search for.
+
+        Returns:
+            RestaurantRecord if found, None otherwise.
+        """
+        name_lower = name.lower()
+        for record in reversed(self._memory.restaurant_history):
+            if record.name.lower() == name_lower:
+                return record
+        return None

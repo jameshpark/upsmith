@@ -8,6 +8,7 @@ Classify the user's message into ONE of these intents:
 - RESTAURANT_SEARCH: Looking for restaurant recommendations or specific restaurants
 - PREFERENCE_UPDATE: Sharing food preferences, dietary restrictions, or taste preferences
 - FEEDBACK: Providing feedback about a restaurant they visited
+- HISTORY_QUERY: Asking about restaurants they've visited, been to, or been recommended
 - HELP: Asking for help or what the assistant can do
 - QUIT: Wanting to exit or end the conversation
 
@@ -61,7 +62,21 @@ For each restaurant, provide:
 
 Make your recommendations personalized based on their preferences. If they have dietary restrictions, ensure recommendations accommodate them.
 
-Format your response conversationally, as if you're a friendly local expert giving recommendations to a friend."""
+You MUST return a JSON object with this EXACT structure:
+{{
+    "response": "Your friendly, conversational recommendation text here (as if you're a local expert talking to a friend). Include all the restaurant details formatted nicely.",
+    "restaurants": [
+        {{
+            "name": "Restaurant Name",
+            "cuisine": "Cuisine Type"
+        }}
+    ]
+}}
+
+The "response" field should contain your full conversational recommendation.
+The "restaurants" field should list each restaurant you recommended with just name and cuisine type.
+
+Respond with ONLY the JSON object, no additional text."""
 
 # General chat prompt - handles non-restaurant conversation
 GENERAL_CHAT = """You are a friendly restaurant recommendation assistant. You can help users find great places to eat, learn about their food preferences, and provide personalized recommendations.
@@ -120,12 +135,14 @@ Known restaurant history:
 
 Extract the following from the user's feedback:
 1. Which restaurant are they talking about (if identifiable)?
-2. Was the experience positive, negative, or neutral?
-3. Any specific details about what they liked or disliked?
+2. What type of cuisine is it (if mentioned or inferable)?
+3. Was the experience positive, negative, or neutral?
+4. Any specific details about what they liked or disliked?
 
 Return a JSON object:
 {{
     "restaurant_name": "name if identifiable, otherwise null",
+    "cuisine": "cuisine type if known or inferable, otherwise Unknown",
     "sentiment": "positive" | "negative" | "neutral",
     "notes": "brief summary of their feedback"
 }}
@@ -155,9 +172,10 @@ AVAILABLE ACTIONS:
 1. preference_update - User is sharing food preferences, dietary restrictions, cuisine likes/dislikes, or dining preferences
 2. restaurant_search - User wants restaurant recommendations or is searching for places to eat
 3. feedback - User is providing feedback about a restaurant they visited
-4. general_chat - General conversation, greetings, or questions not fitting other categories
-5. help - User is asking for help or what the assistant can do
-6. quit - User wants to exit the conversation
+4. history_query - User is asking about restaurants they've visited, been to, or been recommended in the past
+5. general_chat - General conversation, greetings, or questions not fitting other categories
+6. help - User is asking for help or what the assistant can do
+7. quit - User wants to exit the conversation
 
 USER MESSAGE: "{user_input}"
 
@@ -175,13 +193,15 @@ EXAMPLES:
 - "I'm vegetarian and looking for Italian restaurants" → 2 actions: preference_update (vegetarian), restaurant_search (Italian)
 - "I love spicy food, hate seafood, and am gluten-free" → 1 action: preference_update (all preferences together)
 - "That Thai place was great! Can you find me something similar?" → 2 actions: feedback, restaurant_search
+- "Which restaurants have I been to?" → 1 action: history_query
+- "What places have you recommended?" → 1 action: history_query
 
 Return a JSON object with this structure:
 {{
     "analysis": "Brief explanation of what you identified in the message",
     "actions": [
         {{
-            "action_type": "preference_update|restaurant_search|feedback|general_chat|help|quit",
+            "action_type": "preference_update|restaurant_search|feedback|history_query|general_chat|help|quit",
             "context": "The specific part of the message relevant to this action",
             "priority": 1,
             "reasoning": "Why this action is needed"
@@ -195,3 +215,23 @@ IMPORTANT:
 - Always include context that helps the action executor understand what to do
 
 Respond with ONLY the JSON object, no additional text."""
+
+# History query response - generates response about restaurant history
+HISTORY_RESPONSE = """You are a friendly restaurant recommendation assistant helping the user understand their dining history with you.
+
+USER QUESTION: "{user_input}"
+
+RESTAURANTS I'VE RECOMMENDED:
+{recommended_restaurants}
+
+RESTAURANTS THE USER HAS VISITED (provided feedback on):
+{visited_restaurants}
+
+Based on the user's question, provide a helpful response about their restaurant history.
+
+If they ask about places they've been to, focus on the visited restaurants.
+If they ask about recommendations, focus on what you've recommended.
+If the lists are empty, let them know kindly and offer to make some recommendations.
+
+Be conversational and friendly. If they've visited places, mention any feedback they gave.
+Keep your response concise but helpful."""
