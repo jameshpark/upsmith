@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "created_at": "2024-01-15T10:00:00",
+  "updated_at": "2024-01-15T12:30:00",
+  "user_name": null,
+  "preferences": {
+    "cuisines_liked": ["thai", "japanese"],
+    "cuisines_disliked": [],
+    "dietary_restrictions": ["vegetarian"],
+    "price_preference": "moderate",
+    "location": "downtown seattle",
+    "atmosphere": ["casual"],
+    "spice_tolerance": "high"
+  },
+  "restaurant_history": [
+    {
+      "name": "Pok Pok",
+      "cuisine": "thai",
+      "recommended_on": "2024-01-15T11:00:00",
+      "user_feedback": "positive",
+      "notes": "User said they loved it"
+    }
+  ],
+  "session_count": 3
+}
