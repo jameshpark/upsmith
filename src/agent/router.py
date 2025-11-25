@@ -19,6 +19,7 @@ class Intent(Enum):
     PREFERENCE_UPDATE = "preference_update"
     FEEDBACK = "feedback"
     HISTORY_QUERY = "history_query"
+    WEB_SEARCH = "web_search"
     HELP = "help"
     QUIT = "quit"
 
@@ -59,6 +60,19 @@ INTENT_PATTERNS: dict[Intent, list[re.Pattern]] = {
         re.compile(r"(where have i|places i'?ve) (been|eaten|visited|tried)", re.IGNORECASE),
         re.compile(r"(what|which).*(you.*)?(recommended|suggested)", re.IGNORECASE),
         re.compile(r"(restaurants?|places?).*(so far|already|before)", re.IGNORECASE),
+    ],
+    Intent.WEB_SEARCH: [
+        # Current events and news
+        re.compile(r"(what('?s| is) the|tell me the).*(latest|recent|current|today'?s?).*(news|update|headline)", re.IGNORECASE),
+        re.compile(r"(latest|recent|current).*(news|update|headline)", re.IGNORECASE),
+        # Who/what questions about people, things, events
+        re.compile(r"^(who|what|when|where|why|how) (is|are|was|were|did|does|do|can|will|would|has|have|should)", re.IGNORECASE),
+        # Specific topics that need search
+        re.compile(r"(weather|forecast|temperature) (in|for|at)", re.IGNORECASE),
+        re.compile(r"(stock|price|market).*(today|now|current)", re.IGNORECASE),
+        re.compile(r"(score|result|won|lost|beat).*(game|match|championship|super bowl|world cup)", re.IGNORECASE),
+        # General knowledge markers
+        re.compile(r"(tell me about|explain|describe|define|what does.*mean)", re.IGNORECASE),
     ],
 }
 
@@ -150,6 +164,7 @@ class IntentRouter:
                 "PREFERENCE_UPDATE": Intent.PREFERENCE_UPDATE,
                 "FEEDBACK": Intent.FEEDBACK,
                 "HISTORY_QUERY": Intent.HISTORY_QUERY,
+                "WEB_SEARCH": Intent.WEB_SEARCH,
                 "HELP": Intent.HELP,
                 "QUIT": Intent.QUIT,
             }

@@ -20,6 +20,7 @@ from .router import Intent, IntentRouter
 from .planner import ActionPlanner, ActionPlan, Action, ActionType
 from tools.preference_extractor import PreferenceExtractorTool
 from tools.restaurant_search import RestaurantSearchTool
+from tools.web_search import WebSearchTool
 
 
 class RestaurantAgent:
@@ -50,6 +51,7 @@ class RestaurantAgent:
         self._planner = ActionPlanner(self._llm)
         self._preference_tool = PreferenceExtractorTool(self._llm)
         self._search_tool = RestaurantSearchTool(self._llm)
+        self._web_search_tool = WebSearchTool(self._llm)
 
         if config.DEBUG:
             print("[DEBUG] RestaurantAgent initialized")
@@ -146,6 +148,7 @@ class RestaurantAgent:
             Intent.PREFERENCE_UPDATE: self._handle_preference_update,
             Intent.FEEDBACK: self._handle_feedback,
             Intent.HISTORY_QUERY: self._handle_history_query,
+            Intent.WEB_SEARCH: self._handle_web_search,
             Intent.HELP: self._handle_help,
             Intent.QUIT: self._handle_quit,
         }
@@ -195,6 +198,7 @@ class RestaurantAgent:
             ActionType.PREFERENCE_UPDATE: self._handle_preference_update,
             ActionType.FEEDBACK: self._handle_feedback,
             ActionType.HISTORY_QUERY: self._handle_history_query,
+            ActionType.WEB_SEARCH: self._handle_web_search,
             ActionType.HELP: self._handle_help,
             ActionType.QUIT: self._handle_quit,
         }
@@ -257,6 +261,7 @@ class RestaurantAgent:
             ActionType.PREFERENCE_UPDATE: Intent.PREFERENCE_UPDATE,
             ActionType.FEEDBACK: Intent.FEEDBACK,
             ActionType.HISTORY_QUERY: Intent.HISTORY_QUERY,
+            ActionType.WEB_SEARCH: Intent.WEB_SEARCH,
             ActionType.HELP: Intent.HELP,
             ActionType.QUIT: Intent.QUIT,
         }
@@ -290,6 +295,23 @@ class RestaurantAgent:
             if config.DEBUG:
                 print(f"[DEBUG] General chat error: {e}")
             return "I'm here to help you find great restaurants! What are you in the mood for?"
+
+    def _handle_web_search(self, user_input: str) -> str:
+        """Handle general knowledge questions using web search."""
+        try:
+            result = self._web_search_tool.execute(user_input=user_input)
+
+            if result.success:
+                return result.message
+            else:
+                return result.message
+
+        except Exception as e:
+            if config.DEBUG:
+                print(f"[DEBUG] Web search error: {e}")
+                import traceback
+                traceback.print_exc()
+            return "I couldn't search for that information right now. Is there anything else I can help you with?"
 
     def _handle_restaurant_search(self, user_input: str) -> str:
         """Handle restaurant search requests."""

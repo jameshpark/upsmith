@@ -20,6 +20,7 @@ class ActionType(Enum):
     GENERAL_CHAT = "general_chat"
     FEEDBACK = "feedback"
     HISTORY_QUERY = "history_query"
+    WEB_SEARCH = "web_search"
     HELP = "help"
     QUIT = "quit"
 
