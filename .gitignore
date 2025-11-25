@@ -20,6 +20,8 @@ build/
 # Environment
 .env
 .env.local
+src/.env
+src/.env.local
 
 # IDE
 .idea/
