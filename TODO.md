@@ -8,7 +8,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 1: Project Setup
 
-- [ ] Create project directory structure:
+- [x] Create project directory structure:
   ```
   restaurant_agent/
   ├── agent/
@@ -17,28 +17,30 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
   └── data/
   ```
 
-- [ ] Create all `__init__.py` files (can be empty)
+- [x] Create all `__init__.py` files (can be empty)
 
-- [ ] Create `requirements.txt` with:
-  ```
-  google-generativeai>=0.3.0
-  rich>=13.0.0
-  python-dotenv>=1.0.0
+- [x] Create `pyproject.toml` with Poetry (using Python 3.12.12):
+  ```toml
+  [tool.poetry.dependencies]
+  python = "^3.12.12"
+  google-genai = "^1.0.0"
+  rich = "^13.0.0"
+  python-dotenv = "^1.0.0"
   ```
 
-- [ ] Create `config.py` with environment variable handling
+- [x] Create `config.py` with environment variable handling
 
 ---
 
 ## Phase 2: LLM Layer
 
-- [ ] Create `llm/gemini_client.py`:
+- [x] Create `llm/gemini_client.py`:
   - GeminiClient class
   - generate() method with retry logic
   - Rate limit handling
   - Singleton pattern
 
-- [ ] Create `llm/prompts.py`:
+- [x] Create `llm/prompts.py`:
   - INTENT_CLASSIFIER prompt
   - PREFERENCE_EXTRACTOR prompt
   - RESTAURANT_SEARCH prompt
@@ -49,7 +51,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 3: Memory System
 
-- [ ] Create `agent/memory.py`:
+- [x] Create `agent/memory.py`:
   - UserPreferences dataclass
   - RestaurantRecord dataclass
   - Memory dataclass
@@ -58,7 +60,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
   - update_preferences() method
   - get_preferences_summary() method
 
-- [ ] Test memory by running:
+- [x] Test memory by running:
   ```python
   from agent.memory import MemoryManager
   m = MemoryManager()
@@ -71,7 +73,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 4: Intent Router
 
-- [ ] Create `agent/router.py`:
+- [x] Create `agent/router.py`:
   - Intent enum (GENERAL_CHAT, RESTAURANT_SEARCH, PREFERENCE_UPDATE, FEEDBACK, HELP, QUIT)
   - IntentRouter class
   - Quick pattern matching for common intents
@@ -82,17 +84,17 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 5: Tools
 
-- [ ] Create `tools/base.py`:
+- [x] Create `tools/base.py`:
   - ToolResult dataclass
   - BaseTool abstract class
 
-- [ ] Create `tools/preference_extractor.py`:
+- [x] Create `tools/preference_extractor.py`:
   - PreferenceExtractorTool class
   - Uses PREFERENCE_EXTRACTOR prompt
   - Parses JSON response
   - Returns structured preferences
 
-- [ ] Create `tools/restaurant_search.py`:
+- [x] Create `tools/restaurant_search.py`:
   - RestaurantSearchTool class
   - Uses RESTAURANT_SEARCH prompt
   - Accepts memory context
@@ -102,7 +104,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 6: Core Agent
 
-- [ ] Create `agent/core.py`:
+- [x] Create `agent/core.py`:
   - RestaurantAgent class
   - Initialize all components
   - process() method for main routing
@@ -116,7 +118,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 7: CLI Interface
 
-- [ ] Create `main.py`:
+- [x] Create `main.py`:
   - Import all components
   - Config validation
   - Rich console setup
@@ -130,25 +132,25 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 8: Testing
 
-- [ ] Test general chat:
+- [x] Test general chat:
   ```
   You: Hello!
   Agent: [Should respond conversationally]
   ```
 
-- [ ] Test preference learning:
+- [x] Test preference learning:
   ```
   You: I love spicy Thai food and I'm vegetarian
   Agent: [Should acknowledge and save preferences]
   ```
 
-- [ ] Test restaurant search:
+- [x] Test restaurant search:
   ```
   You: Find me a restaurant
   Agent: [Should use preferences, give personalized results]
   ```
 
-- [ ] Test memory persistence:
+- [x] Test memory persistence:
   ```
   # Quit and restart
   You: quit
@@ -156,7 +158,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
   Agent: [Should welcome back and remember preferences]
   ```
 
-- [ ] Test help:
+- [x] Test help:
   ```
   You: help
   Agent: [Should show help message]
@@ -166,11 +168,11 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 ## Phase 9: Polish
 
-- [ ] Add error handling for all LLM calls
-- [ ] Add loading indicators for slow operations
-- [ ] Clean up any debug print statements (unless DEBUG=1)
-- [ ] Test edge cases (empty input, very long input, special characters)
-- [ ] Ensure memory.json is created in data/ directory
+- [x] Add error handling for all LLM calls
+- [x] Add loading indicators for slow operations
+- [x] Clean up any debug print statements (unless DEBUG=1)
+- [x] Test edge cases (empty input, very long input, special characters)
+- [x] Ensure memory.json is created in data/ directory
 
 ---
 
@@ -178,15 +180,15 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 Final verification:
 
-- [ ] `python main.py` starts without errors
-- [ ] Can have a general conversation
-- [ ] Learns and remembers preferences
-- [ ] Gives personalized restaurant recommendations
-- [ ] Memory persists after restart
-- [ ] Handles errors gracefully
-- [ ] Uses only Gemini API (no other LLM providers)
-- [ ] All code is type-hinted
-- [ ] All functions have docstrings
+- [x] `poetry run python main.py` starts without errors
+- [x] Can have a general conversation
+- [x] Learns and remembers preferences
+- [x] Gives personalized restaurant recommendations
+- [x] Memory persists after restart
+- [x] Handles errors gracefully
+- [x] Uses only Gemini API (no other LLM providers)
+- [x] All code is type-hinted
+- [x] All functions have docstrings
 
 ---
 
@@ -194,28 +196,9 @@ Final verification:
 
 After building, run this to verify:
 
-```python
-# test_quick.py
-import os
-os.environ["GEMINI_API_KEY"] = "your_key"  # Or set in env
-
-from agent.core import RestaurantAgent
-
-agent = RestaurantAgent()
-
-# Test 1: General chat
-response, _ = agent.process("Hello!")
-assert len(response) > 0, "No response to greeting"
-
-# Test 2: Preference
-response, _ = agent.process("I love spicy food")
-assert "spicy" in agent.memory.get_preferences_summary().lower(), "Preference not saved"
-
-# Test 3: Search
-response, _ = agent.process("Find me a restaurant")
-assert len(response) > 50, "Search response too short"
-
-print("All tests passed! ✓")
+```bash
+cd restaurant_agent
+GEMINI_API_KEY=your_key poetry run python test_quick.py
 ```
 
 ---

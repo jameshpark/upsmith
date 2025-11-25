@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "restaurant-agent"
+version = "1.0.0"
+description = "A personalized restaurant recommendation chat agent powered by Google Gemini"
+authors = ["Your Name <you@example.com>"]
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.12.12"
+google-genai = "^1.0.0"
+rich = "^13.0.0"
+python-dotenv = "^1.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
