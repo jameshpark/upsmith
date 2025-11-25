@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Optional, Tuple
+from typing import List, Optional, Tuple
 
 from config import config
 from llm.gemini_client import GeminiClient
@@ -16,6 +16,7 @@ from llm.prompts import (
 )
 from .memory import MemoryManager
 from .router import Intent, IntentRouter
+from .planner import ActionPlanner, ActionPlan, Action, ActionType
 from tools.preference_extractor import PreferenceExtractorTool
 from tools.restaurant_search import RestaurantSearchTool
 
@@ -43,8 +44,9 @@ class RestaurantAgent:
         memory_path = Path(memory_file) if memory_file else None
         self._memory = MemoryManager(memory_path)
 
-        # Initialize router and tools
+        # Initialize router, planner, and tools
         self._router = IntentRouter(self._llm)
+        self._planner = ActionPlanner(self._llm)
         self._preference_tool = PreferenceExtractorTool(self._llm)
         self._search_tool = RestaurantSearchTool(self._llm)
 
@@ -73,6 +75,9 @@ class RestaurantAgent:
         """
         Process user input and generate a response.
 
+        Uses intelligent action planning to handle complex, multi-faceted inputs
+        that may require multiple tool executions.
+
         Args:
             user_input: The user's message.
 
@@ -84,13 +89,56 @@ class RestaurantAgent:
         if not user_input:
             return "I didn't catch that. What can I help you with?", Intent.GENERAL_CHAT
 
-        # Classify intent
+        # Use the action planner to analyze input and create execution plan
+        try:
+            conversation_context = self._memory.get_preferences_summary()
+            plan = self._planner.plan(user_input, conversation_context)
+
+            if config.DEBUG:
+                print(f"[DEBUG] Action plan: {len(plan.actions)} actions")
+                for action in plan.actions:
+                    print(f"[DEBUG]   - {action.action_type.value}: {action.context[:50]}...")
+
+            # Execute all actions and collect results
+            results = self._execute_plan(plan)
+
+            # Determine primary intent for return value (for quit handling, etc.)
+            primary_intent = self._action_type_to_intent(
+                plan.get_primary_action().action_type if plan.get_primary_action() else ActionType.GENERAL_CHAT
+            )
+
+            # Aggregate results into response
+            if len(results) == 1:
+                response = results[0]
+            else:
+                response = self._aggregate_responses(results, plan)
+
+            return response, primary_intent
+
+        except Exception as e:
+            if config.DEBUG:
+                print(f"[DEBUG] Process error: {e}")
+                import traceback
+                traceback.print_exc()
+
+            # Fallback to simple routing on error
+            return self._fallback_process(user_input)
+
+    def _fallback_process(self, user_input: str) -> Tuple[str, Intent]:
+        """
+        Fallback to simple intent routing if planning fails.
+
+        Args:
+            user_input: The user's message.
+
+        Returns:
+            Tuple of (response_text, detected_intent).
+        """
         intent, confidence = self._router.classify(user_input)
 
         if config.DEBUG:
-            print(f"[DEBUG] Intent: {intent.value}, Confidence: {confidence:.2f}")
+            print(f"[DEBUG] Fallback routing - Intent: {intent.value}, Confidence: {confidence:.2f}")
 
-        # Route to appropriate handler
         handlers = {
             Intent.GENERAL_CHAT: self._handle_general_chat,
             Intent.RESTAURANT_SEARCH: self._handle_restaurant_search,
@@ -104,6 +152,111 @@ class RestaurantAgent:
         response = handler(user_input)
 
         return response, intent
+
+    def _execute_plan(self, plan: ActionPlan) -> List[str]:
+        """
+        Execute all actions in the plan and collect results.
+
+        Args:
+            plan: The action plan to execute.
+
+        Returns:
+            List of response strings from each action.
+        """
+        results = []
+
+        for action in plan.actions:
+            try:
+                result = self._execute_action(action)
+                if result:  # Only add non-empty results
+                    results.append(result)
+            except Exception as e:
+                if config.DEBUG:
+                    print(f"[DEBUG] Action execution error ({action.action_type.value}): {e}")
+                # Continue with other actions even if one fails
+
+        return results if results else ["I'm here to help! What would you like to know about restaurants?"]
+
+    def _execute_action(self, action: Action) -> str:
+        """
+        Execute a single action.
+
+        Args:
+            action: The action to execute.
+
+        Returns:
+            Response string from the action.
+        """
+        action_handlers = {
+            ActionType.GENERAL_CHAT: self._handle_general_chat,
+            ActionType.RESTAURANT_SEARCH: self._handle_restaurant_search,
+            ActionType.PREFERENCE_UPDATE: self._handle_preference_update,
+            ActionType.FEEDBACK: self._handle_feedback,
+            ActionType.HELP: self._handle_help,
+            ActionType.QUIT: self._handle_quit,
+        }
+
+        handler = action_handlers.get(action.action_type, self._handle_general_chat)
+        return handler(action.context)
+
+    def _aggregate_responses(self, results: List[str], plan: ActionPlan) -> str:
+        """
+        Combine multiple action results into a coherent response.
+
+        Args:
+            results: List of response strings.
+            plan: The original action plan for context.
+
+        Returns:
+            Aggregated response string.
+        """
+        if not results:
+            return "I'm here to help! What would you like to know about restaurants?"
+
+        if len(results) == 1:
+            return results[0]
+
+        # For multiple results, combine them naturally
+        # Remove any duplicate or overlapping content
+        unique_results = []
+        for result in results:
+            # Skip very short or duplicate results
+            if len(result) > 10 and result not in unique_results:
+                unique_results.append(result)
+
+        if not unique_results:
+            return results[0] if results else "I'm here to help!"
+
+        if len(unique_results) == 1:
+            return unique_results[0]
+
+        # Combine multiple results with a transition
+        combined = unique_results[0]
+        for result in unique_results[1:]:
+            # Add a natural transition between different types of responses
+            combined += "\n\n" + result
+
+        return combined
+
+    def _action_type_to_intent(self, action_type: ActionType) -> Intent:
+        """
+        Convert ActionType to Intent for compatibility.
+
+        Args:
+            action_type: The action type.
+
+        Returns:
+            Corresponding Intent enum value.
+        """
+        mapping = {
+            ActionType.GENERAL_CHAT: Intent.GENERAL_CHAT,
+            ActionType.RESTAURANT_SEARCH: Intent.RESTAURANT_SEARCH,
+            ActionType.PREFERENCE_UPDATE: Intent.PREFERENCE_UPDATE,
+            ActionType.FEEDBACK: Intent.FEEDBACK,
+            ActionType.HELP: Intent.HELP,
+            ActionType.QUIT: Intent.QUIT,
+        }
+        return mapping.get(action_type, Intent.GENERAL_CHAT)
 
     def _handle_general_chat(self, user_input: str) -> str:
         """Handle general conversation."""

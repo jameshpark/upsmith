@@ -16,7 +16,7 @@ class Config:
 
     # Model Configuration
     PRIMARY_MODEL: str = "gemini-2.0-flash-exp"
-    FALLBACK_MODEL: str = "gemini-1.5-flash"
+    FALLBACK_MODEL: str = "gemini-2.5-flash"
 
     # Paths
     BASE_DIR: Path = Path(__file__).parent

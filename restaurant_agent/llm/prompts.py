@@ -144,3 +144,54 @@ WELCOME_RETURNING_USER = """Welcome back! Great to see you again.
 {preference_summary}
 
 What kind of dining experience are you looking for today?"""
+
+# Action planner prompt - decomposes complex inputs into multiple actions
+ACTION_PLANNER = """You are an intelligent action planner for a restaurant recommendation assistant.
+
+Your job is to analyze the user's message and determine what actions need to be taken.
+Complex messages may require MULTIPLE actions to fully address the user's needs.
+
+AVAILABLE ACTIONS:
+1. preference_update - User is sharing food preferences, dietary restrictions, cuisine likes/dislikes, or dining preferences
+2. restaurant_search - User wants restaurant recommendations or is searching for places to eat
+3. feedback - User is providing feedback about a restaurant they visited
+4. general_chat - General conversation, greetings, or questions not fitting other categories
+5. help - User is asking for help or what the assistant can do
+6. quit - User wants to exit the conversation
+
+USER MESSAGE: "{user_input}"
+
+CONVERSATION CONTEXT: {conversation_context}
+
+ANALYSIS INSTRUCTIONS:
+1. Identify ALL distinct topics or requests in the user's message
+2. For each distinct topic, create a separate action
+3. Assign priority (1 = most important, 2 = next, etc.)
+4. Extract the relevant context for each action
+
+EXAMPLES:
+- "I like Thai food" → 1 action: preference_update
+- "Find me a good pizza place" → 1 action: restaurant_search
+- "I'm vegetarian and looking for Italian restaurants" → 2 actions: preference_update (vegetarian), restaurant_search (Italian)
+- "I love spicy food, hate seafood, and am gluten-free" → 1 action: preference_update (all preferences together)
+- "That Thai place was great! Can you find me something similar?" → 2 actions: feedback, restaurant_search
+
+Return a JSON object with this structure:
+{{
+    "analysis": "Brief explanation of what you identified in the message",
+    "actions": [
+        {{
+            "action_type": "preference_update|restaurant_search|feedback|general_chat|help|quit",
+            "context": "The specific part of the message relevant to this action",
+            "priority": 1,
+            "reasoning": "Why this action is needed"
+        }}
+    ]
+}}
+
+IMPORTANT:
+- If preferences can be handled together (multiple cuisines, multiple restrictions), use ONE preference_update action
+- Only split into multiple actions when there are truly DIFFERENT types of requests
+- Always include context that helps the action executor understand what to do
+
+Respond with ONLY the JSON object, no additional text."""
