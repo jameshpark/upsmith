@@ -1,5 +1,5 @@
 # Data files
-src/data/*.json
+memory.json
 
 # Agent directories
 .claude-flow/

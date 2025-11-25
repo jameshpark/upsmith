@@ -21,8 +21,8 @@ class Config:
 
     # Paths
     BASE_DIR: Path = Path(__file__).parent
-    DATA_DIR: Path = BASE_DIR / "data"
-    MEMORY_FILE: Path = DATA_DIR / "memory.json"
+    PROJECT_ROOT: Path = BASE_DIR.parent
+    MEMORY_FILE: Path = PROJECT_ROOT / "memory.json"
 
     # Debug mode
     DEBUG: bool = os.getenv("DEBUG", "0") == "1"
@@ -48,10 +48,6 @@ class Config:
             )
         return cls.GEMINI_API_KEY
 
-    @classmethod
-    def ensure_data_dir(cls) -> None:
-        """Ensure the data directory exists."""
-        cls.DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
 # Create a singleton config instance

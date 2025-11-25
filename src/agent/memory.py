@@ -213,8 +213,6 @@ class MemoryManager:
 
     def _load(self) -> Memory:
         """Load memory from file or create new."""
-        config.ensure_data_dir()
-
         if self._memory_file.exists():
             try:
                 with open(self._memory_file, "r") as f:
@@ -234,7 +232,6 @@ class MemoryManager:
     def save(self) -> None:
         """Save memory to file."""
         self._memory.updated_at = datetime.now().isoformat()
-        config.ensure_data_dir()
 
         with open(self._memory_file, "w") as f:
             json.dump(self._memory.to_dict(), f, indent=2)
