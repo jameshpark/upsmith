@@ -44,7 +44,7 @@ src/
 │   ├── gemini_client.py    # Gemini API wrapper
 │   └── prompts.py          # All prompt templates
 ├── config.py               # Configuration
-├── requirements.txt
+├── pyproject.toml          # Poetry dependencies
 └── data/
     └── memory.json         # Persistent memory storage
 ```
@@ -52,14 +52,14 @@ src/
 ## Key Commands
 
 ```bash
-# Install dependencies
-pip install google-generativeai rich
+# Install dependencies (from src/ directory)
+cd src && poetry install
 
 # Run the agent
-python main.py
+poetry run python main.py
 
 # Run with debug logging
-DEBUG=1 python main.py
+DEBUG=1 poetry run python main.py
 ```
 
 ## Implementation Order
