@@ -129,6 +129,7 @@ class GeminiClient:
         prompt: str,
         system_instruction: Optional[str] = None,
         temperature: float = 0.3,
+        max_output_tokens: int = 2048,
     ) -> str:
         """
         Generate JSON-formatted content with lower temperature for consistency.
@@ -137,6 +138,7 @@ class GeminiClient:
             prompt: The prompt requesting JSON output.
             system_instruction: Optional system instruction.
             temperature: Lower temperature for more deterministic output.
+            max_output_tokens: Maximum tokens in response (default higher for JSON).
 
         Returns:
             JSON string response.
@@ -146,6 +148,7 @@ class GeminiClient:
             prompt=json_prompt,
             system_instruction=system_instruction,
             temperature=temperature,
+            max_output_tokens=max_output_tokens,
         )
 
     def generate_with_search(
