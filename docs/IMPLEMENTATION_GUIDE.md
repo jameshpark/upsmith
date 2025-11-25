@@ -17,17 +17,32 @@ touch src/tools/__init__.py
 touch src/llm/__init__.py
 ```
 
-### 1.2 Create requirements.txt
-```
-google-generativeai>=0.3.0
-rich>=13.0.0
-python-dotenv>=1.0.0
+### 1.2 Create pyproject.toml (Poetry)
+```toml
+[tool.poetry]
+name = "restaurant-agent"
+version = "1.0.0"
+description = "A personalized restaurant recommendation chat agent powered by Google Gemini"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = "^3.12.12"
+google-genai = "^1.0.0"
+rich = "^13.0.0"
+python-dotenv = "^1.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
 ```
 
 ### 1.3 Install Dependencies
 ```bash
-cd src
-pip install -r requirements.txt
+# From project root
+make build
+
+# Or manually
+cd src && poetry install
 ```
 
 ---
@@ -74,73 +89,71 @@ class Config:
 ```python
 """Gemini API client with retry logic and error handling."""
 import time
-import google.generativeai as genai
 from typing import Optional
-from config import Config
+from google import genai
+from google.genai import types
+from config import config
 
 class GeminiClient:
     """Wrapper for Google Gemini API with retry logic."""
-    
+
     def __init__(self):
-        genai.configure(api_key=Config.GEMINI_API_KEY)
-        self.model = genai.GenerativeModel(Config.GEMINI_MODEL)
+        self._client = genai.Client(api_key=config.GEMINI_API_KEY)
+        self._model = config.GEMINI_MODEL
         self._request_count = 0
-    
+
     def generate(
-        self, 
-        prompt: str, 
+        self,
+        prompt: str,
         system_instruction: Optional[str] = None,
         temperature: float = 0.7,
-        max_tokens: int = 1024
+        max_output_tokens: int = 1024
     ) -> str:
         """
         Generate a response from Gemini.
-        
+
         Args:
             prompt: The user prompt
             system_instruction: Optional system context
             temperature: Creativity (0.0-1.0)
-            max_tokens: Maximum response length
-            
+            max_output_tokens: Maximum response length
+
         Returns:
             Generated text response
         """
-        for attempt in range(Config.MAX_RETRIES):
+        for attempt in range(config.MAX_RETRIES):
             try:
-                # Build the full prompt with system instruction if provided
-                full_prompt = prompt
-                if system_instruction:
-                    full_prompt = f"{system_instruction}\n\n{prompt}"
-                
-                response = self.model.generate_content(
-                    full_prompt,
-                    generation_config=genai.types.GenerationConfig(
+                response = self._client.models.generate_content(
+                    model=self._model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
                         temperature=temperature,
-                        max_output_tokens=max_tokens,
+                        max_output_tokens=max_output_tokens,
                     )
                 )
-                
+
                 self._request_count += 1
-                
+
                 if response.text:
                     return response.text.strip()
                 else:
                     return "I apologize, I couldn't generate a response."
-                    
+
             except Exception as e:
                 if "429" in str(e) or "quota" in str(e).lower():
                     # Rate limit - wait and retry
-                    wait_time = Config.RETRY_DELAY * (2 ** attempt)
-                    if Config.DEBUG:
+                    wait_time = config.RETRY_DELAY * (2 ** attempt)
+                    if config.DEBUG:
                         print(f"Rate limited, waiting {wait_time}s...")
                     time.sleep(wait_time)
-                elif attempt == Config.MAX_RETRIES - 1:
+                elif attempt == config.MAX_RETRIES - 1:
                     raise
                 else:
-                    time.sleep(Config.RETRY_DELAY)
-        
+                    time.sleep(config.RETRY_DELAY)
+
         return "I'm having trouble connecting. Please try again."
-    
+
     @property
     def request_count(self) -> int:
         """Track number of API requests made."""
@@ -299,7 +312,7 @@ class UserPreferences:
     spice_tolerance: Optional[str] = None  # low, medium, high
 
 
-@dataclass 
+@dataclass
 class RestaurantRecord:
     """A restaurant that was recommended."""
     name: str
@@ -307,6 +320,24 @@ class RestaurantRecord:
     recommended_on: str
     user_feedback: Optional[str] = None  # positive, negative, neutral
     notes: Optional[str] = None
+
+
+@dataclass
+class ConversationTurn:
+    """A single exchange between user and agent."""
+    timestamp: str
+    user_message: str
+    agent_response: str
+    intent: str
+
+
+@dataclass
+class ConversationHistory:
+    """Manages conversation history with efficient storage."""
+    recent_turns: List[ConversationTurn] = field(default_factory=list)
+    session_summary: str = ""
+    key_facts: List[str] = field(default_factory=list)
+    total_turns: int = 0
 
 
 @dataclass
@@ -318,23 +349,34 @@ class Memory:
     user_name: Optional[str] = None
     preferences: UserPreferences = field(default_factory=UserPreferences)
     restaurant_history: List[RestaurantRecord] = field(default_factory=list)
+    conversation_history: ConversationHistory = field(default_factory=ConversationHistory)
     session_count: int = 0
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
         data = asdict(self)
         return data
-    
+
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Memory":
         """Create Memory from dictionary."""
         prefs_data = data.get("preferences", {})
         preferences = UserPreferences(**prefs_data)
-        
+
         history = [
             RestaurantRecord(**r) for r in data.get("restaurant_history", [])
         ]
-        
+
+        # Parse conversation history
+        conv_data = data.get("conversation_history", {})
+        turns = [ConversationTurn(**t) for t in conv_data.get("recent_turns", [])]
+        conversation_history = ConversationHistory(
+            recent_turns=turns,
+            session_summary=conv_data.get("session_summary", ""),
+            key_facts=conv_data.get("key_facts", []),
+            total_turns=conv_data.get("total_turns", 0)
+        )
+
         return cls(
             version=data.get("version", "1.0"),
             created_at=data.get("created_at", datetime.now().isoformat()),
@@ -342,6 +384,7 @@ class Memory:
             user_name=data.get("user_name"),
             preferences=preferences,
             restaurant_history=history,
+            conversation_history=conversation_history,
             session_count=data.get("session_count", 0)
         )
 
@@ -953,7 +996,7 @@ Verify all files exist:
 src/
 ├── main.py                      ✓
 ├── config.py                    ✓
-├── requirements.txt             ✓
+├── pyproject.toml              ✓ (Poetry dependencies)
 ├── agent/
 │   ├── __init__.py             ✓ (empty)
 │   ├── core.py                 ✓
@@ -979,8 +1022,14 @@ src/
 # Set API key
 export GEMINI_API_KEY="your_key_here"
 
-# Run
-python main.py
+# Install dependencies
+make build
+
+# Run the agent
+make run
+
+# Or with debug logging
+make debug
 
 # Test scenarios:
 # 1. "Hi there!" - General chat

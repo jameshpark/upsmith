@@ -21,18 +21,7 @@ This documentation package contains everything needed to build a Python CLI chat
 
 ---
 
-## 📁 Starter Files
-
-Located in `starter_files/`:
-
-| File | Purpose |
-|------|---------|
-| `requirements.txt` | Python dependencies |
-| `.env.example` | Environment variable template |
-
----
-
-## 🚀 Build Instructions for Claude Code
+## 🚀 Build Instructions
 
 ### 1. Read First
 ```
@@ -42,17 +31,30 @@ Read: QUICKSTART.md
 
 ### 2. Setup Project
 ```bash
-mkdir src
-cd src
-cp starter_files/requirements.txt .
-cp starter_files/.env.example .env
-pip install -r requirements.txt
+# Set your API key
+export GEMINI_API_KEY="your_key_here"
+
+# Install dependencies
+make build
+
+# Run the agent
+make run
 ```
 
-### 3. Build Components
+### 3. Available Commands
+```bash
+make help      # Show all available commands
+make build     # Install dependencies via Poetry
+make run       # Run the restaurant agent
+make debug     # Run with debug logging enabled
+make test      # Run tests
+make clean     # Remove build artifacts
+```
+
+### 4. Build Components
 Follow `TODO.md` checklist, referencing `IMPLEMENTATION_GUIDE.md` for code templates.
 
-### 4. Test
+### 5. Test
 Follow `TESTING_GUIDE.md` scenarios.
 
 ---

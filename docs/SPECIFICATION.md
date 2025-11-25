@@ -75,24 +75,43 @@ Agent: [Stores positive feedback in memory]
 - Last interaction timestamp
 
 **Memory Schema:**
-```python
+```json
 {
-    "user_profile": {
-        "name": "optional",
-        "preferences": {...}
+    "version": "1.0",
+    "created_at": "2025-01-15T10:00:00",
+    "updated_at": "2025-01-15T12:30:00",
+    "user_name": null,
+    "session_count": 5,
+    "preferences": {
+        "cuisines_liked": ["japanese", "thai"],
+        "cuisines_disliked": [],
+        "dietary_restrictions": [],
+        "price_preference": null,
+        "location": null,
+        "atmosphere": [],
+        "spice_tolerance": null
     },
     "restaurant_history": [
         {
             "name": "Sushi Roku",
             "cuisine": "japanese",
-            "recommended_on": "2024-01-15",
+            "recommended_on": "2025-01-15T10:30:00",
             "user_feedback": "positive",
             "notes": "User said they loved it"
         }
     ],
-    "conversation_context": {
-        "last_topic": "restaurant search",
-        "last_interaction": "2024-01-15T10:30:00"
+    "conversation_history": {
+        "recent_turns": [
+            {
+                "timestamp": "2025-01-15T10:30:00",
+                "user_message": "Find me sushi",
+                "agent_response": "Based on your preferences...",
+                "intent": "restaurant_search"
+            }
+        ],
+        "session_summary": "",
+        "key_facts": ["Searched for: sushi restaurants"],
+        "total_turns": 1
     }
 }
 ```
@@ -105,10 +124,10 @@ Agent: [Stores positive feedback in memory]
 
 **API Configuration:**
 ```python
-import google.generativeai as genai
+from google import genai
 
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
-model = genai.GenerativeModel("gemini-2.0-flash-exp")
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+# Model: gemini-2.0-flash-exp (free tier)
 ```
 
 **Free Tier Limits (as of 2024):**
@@ -259,21 +278,26 @@ You: I love spicy food
 ```json
 {
   "version": "1.0",
-  "created_at": "2024-01-15T10:00:00",
-  "updated_at": "2024-01-15T12:30:00",
-  "user_profile": {
-    "name": null,
-    "preferences": {
-      "cuisines_liked": [],
-      "cuisines_disliked": [],
-      "dietary_restrictions": [],
-      "price_preference": "any",
-      "location": null,
-      "spice_tolerance": "medium"
-    }
+  "created_at": "2025-01-15T10:00:00",
+  "updated_at": "2025-01-15T12:30:00",
+  "user_name": null,
+  "session_count": 5,
+  "preferences": {
+    "cuisines_liked": [],
+    "cuisines_disliked": [],
+    "dietary_restrictions": [],
+    "price_preference": null,
+    "location": null,
+    "atmosphere": [],
+    "spice_tolerance": null
   },
   "restaurant_history": [],
-  "session_count": 5
+  "conversation_history": {
+    "recent_turns": [],
+    "session_summary": "",
+    "key_facts": [],
+    "total_turns": 0
+  }
 }
 ```
 

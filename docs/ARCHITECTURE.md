@@ -79,21 +79,34 @@ flowchart TB
 ### 3. Memory System (`agent/memory.py`)
 ```
 ┌─────────────────────────────────────────┐
-│  Memory Manager                         │
+│  Memory (Root Level)                    │
+├─────────────────────────────────────────┤
+│  version: str                           │
+│  created_at: str                        │
+│  updated_at: str                        │
+│  user_name: str | null                  │
+│  session_count: int                     │
 ├─────────────────────────────────────────┤
 │  UserPreferences                        │
 │  ├── cuisines_liked: []                 │
 │  ├── cuisines_disliked: []              │
 │  ├── dietary_restrictions: []           │
-│  ├── price_preference: str              │
-│  ├── location: str                      │
-│  └── spice_tolerance: str               │
-│                                         │
-│  RestaurantHistory                      │
-│  └── [{name, cuisine, date, feedback}]  │
-│                                         │
-│  SessionData                            │
-│  └── session_count, last_updated        │
+│  ├── price_preference: str | null       │
+│  ├── location: str | null               │
+│  ├── atmosphere: []                     │
+│  └── spice_tolerance: str | null        │
+├─────────────────────────────────────────┤
+│  RestaurantRecord[]                     │
+│  └── [{name, cuisine, recommended_on,   │
+│        user_feedback, notes}]           │
+├─────────────────────────────────────────┤
+│  ConversationHistory                    │
+│  ├── recent_turns: ConversationTurn[]   │
+│  │   └── {timestamp, user_message,      │
+│  │        agent_response, intent}       │
+│  ├── session_summary: str               │
+│  ├── key_facts: []                      │
+│  └── total_turns: int                   │
 └─────────────────────────────────────────┘
          │
          ▼

@@ -19,17 +19,27 @@ This is a CLI chat agent that recommends restaurants using Google Gemini (free t
 10. main.py               → CLI interface
 ```
 
-### Dependencies
+### Setup & Run
 
 ```bash
-pip install google-generativeai rich python-dotenv
-```
-
-### Environment
-
-```bash
+# Set your API key
 export GEMINI_API_KEY="your_key_here"
+
+# Install dependencies (uses Poetry)
+make build
+
+# Run the agent
+make run
+
+# Or with debug logging
+make debug
 ```
+
+### Dependencies (managed by Poetry)
+
+- `google-genai` - Google Gemini API client
+- `rich` - Terminal formatting
+- `python-dotenv` - Environment variable loading
 
 ### Core Architecture
 
@@ -79,7 +89,7 @@ What makes this an "agent" vs just an LLM wrapper:
 ### Test It Works
 
 ```
-$ python main.py
+$ make run
 
 You: I love spicy Thai food
 Agent: Got it! I've noted that you enjoy Thai food and like spicy flavors! 🌶️

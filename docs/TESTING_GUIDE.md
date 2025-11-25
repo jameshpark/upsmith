@@ -8,8 +8,14 @@ After building, run these commands to verify basic functionality:
 # Set API key
 export GEMINI_API_KEY="your_key_here"
 
+# Install dependencies
+make build
+
 # Start agent
-python main.py
+make run
+
+# Or with debug logging for troubleshooting
+make debug
 ```
 
 Then test each scenario below.
@@ -145,7 +151,7 @@ Then test each scenario below.
 **Steps:**
 1. Input: `I love Mexican food`
 2. Input: `quit`
-3. Restart: `python main.py`
+3. Restart: `make run`
 4. Input: `What do I like?` or `Find me a restaurant`
 
 **Expected:**
@@ -329,7 +335,8 @@ if __name__ == "__main__":
 Run with:
 ```bash
 export GEMINI_API_KEY="your_real_key"
-python test_agent.py
+make test
+# Or: cd src && poetry run python test_agent.py
 ```
 
 ---
