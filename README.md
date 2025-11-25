@@ -42,8 +42,8 @@ Read: QUICKSTART.md
 
 ### 2. Setup Project
 ```bash
-mkdir restaurant_agent
-cd restaurant_agent
+mkdir src
+cd src
 cp starter_files/requirements.txt .
 cp starter_files/.env.example .env
 pip install -r requirements.txt

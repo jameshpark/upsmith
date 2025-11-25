@@ -10,7 +10,7 @@ Execute tasks in order. Check off each task as completed. Do not skip ahead.
 
 - [x] Create project directory structure:
   ```
-  restaurant_agent/
+  src/
   ├── agent/
   ├── tools/
   ├── llm/
@@ -197,7 +197,7 @@ Final verification:
 After building, run this to verify:
 
 ```bash
-cd restaurant_agent
+cd src
 GEMINI_API_KEY=your_key poetry run python test_quick.py
 ```
 

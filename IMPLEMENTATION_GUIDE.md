@@ -10,11 +10,11 @@ Execute these steps IN ORDER. Each step builds on the previous.
 
 ### 1.1 Create Directory Structure
 ```bash
-mkdir -p restaurant_agent/{agent,tools,llm,data}
-touch restaurant_agent/__init__.py
-touch restaurant_agent/agent/__init__.py
-touch restaurant_agent/tools/__init__.py
-touch restaurant_agent/llm/__init__.py
+mkdir -p src/{agent,tools,llm,data}
+touch src/__init__.py
+touch src/agent/__init__.py
+touch src/tools/__init__.py
+touch src/llm/__init__.py
 ```
 
 ### 1.2 Create requirements.txt
@@ -26,7 +26,7 @@ python-dotenv>=1.0.0
 
 ### 1.3 Install Dependencies
 ```bash
-cd restaurant_agent
+cd src
 pip install -r requirements.txt
 ```
 
@@ -950,7 +950,7 @@ if __name__ == "__main__":
 Verify all files exist:
 
 ```
-restaurant_agent/
+src/
 ├── main.py                      ✓
 ├── config.py                    ✓
 ├── requirements.txt             ✓

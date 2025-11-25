@@ -26,7 +26,7 @@ User Input → Intent Router → [General Chat | Tool Dispatcher] → Response
 ## File Structure
 
 ```
-restaurant_agent/
+src/
 ├── main.py                 # Entry point, CLI loop
 ├── agent/
 │   ├── __init__.py
