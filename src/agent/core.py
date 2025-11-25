@@ -38,7 +38,7 @@ class RestaurantAgent:
         Args:
             memory_file: Optional path to memory file.
         """
-        # Initialize LLM client (singleton)
+        # NOTE: I'd normally use a client interface/ABC in place of a concrete GeminiClient here for flexibility..
         self._llm = GeminiClient()
 
         # Initialize memory manager
@@ -97,8 +97,10 @@ class RestaurantAgent:
 
         # Use the action planner to analyze input and create execution plan
         try:
-            # Build conversation context including history
+            # Gather context
             conversation_context = self._build_conversation_context()
+
+            # Plan
             plan = self._planner.plan(user_input, conversation_context)
 
             if config.DEBUG:
@@ -106,7 +108,7 @@ class RestaurantAgent:
                 for action in plan.actions:
                     print(f"[DEBUG]   - {action.action_type.value}: {action.context[:50]}...")
 
-            # Execute all actions and collect results
+            # Execute
             results = self._execute_plan(plan)
 
             # Determine primary intent for return value (for quit handling, etc.)
@@ -189,12 +191,10 @@ class RestaurantAgent:
         """
         parts = []
 
-        # User preferences
         pref_summary = self._memory.get_preferences_summary()
         if pref_summary and pref_summary != "No preferences recorded yet.":
             parts.append(f"User Preferences: {pref_summary}")
 
-        # Conversation history (compact form)
         conv_summary = self._memory.get_conversation_summary_for_prompt()
         if conv_summary and conv_summary != "This is the start of the conversation.":
             parts.append(f"Conversation: {conv_summary}")
@@ -270,7 +270,7 @@ class RestaurantAgent:
         # Remove any duplicate or overlapping content
         unique_results = []
         for result in results:
-            # Skip very short or duplicate results
+            # A naive noise reduction strat: very short result are likely "OK", "Done", "Got it" like strings, don't need
             if len(result) > 10 and result not in unique_results:
                 unique_results.append(result)
 
@@ -280,10 +280,8 @@ class RestaurantAgent:
         if len(unique_results) == 1:
             return unique_results[0]
 
-        # Combine multiple results with a transition
         combined = unique_results[0]
         for result in unique_results[1:]:
-            # Add a natural transition between different types of responses
             combined += "\n\n" + result
 
         return combined
@@ -510,11 +508,12 @@ class RestaurantAgent:
             else:
                 return "I don't have any record of restaurants you've visited yet. Would you like me to recommend some places?"
 
-    def _handle_help(self, user_input: str) -> str:
+    @staticmethod
+    def _handle_help() -> str:
         """Handle help requests."""
         return HELP_MESSAGE
 
-    def _handle_quit(self, user_input: str) -> str:
+    def _handle_quit(self) -> str:
         """Handle quit requests."""
         self._memory.save()  # Ensure memory is saved
         return "Thanks for chatting! Your preferences have been saved. See you next time!"

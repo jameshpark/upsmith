@@ -49,6 +49,4 @@ class Config:
         return cls.GEMINI_API_KEY
 
 
-
-# Create a singleton config instance
 config = Config()

@@ -65,7 +65,7 @@ class RestaurantRecord:
 
     name: str
     cuisine: str
-    recommended_on: str  # ISO format datetime string
+    recommended_on: str  # ISO-8601 formatted datetime string
     user_feedback: Optional[str] = None  # positive, negative, neutral
     notes: Optional[str] = None
 

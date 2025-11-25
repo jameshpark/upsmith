@@ -32,14 +32,12 @@ console = Console()
 def print_banner() -> None:
     """Print the welcome banner."""
     banner = """
-╔═══════════════════════════════════════════════════════════╗
-║                                                           ║
-║     🍽️  RESTAURANT BOT  🍽️                                 ║
-║     Your Personal Dining Assistant                        ║
-║                                                           ║
-║     Type 'help' for commands, 'quit' to exit             ║
-║                                                           ║
-╚═══════════════════════════════════════════════════════════╝
+═════════════════════════════════════════════════
+     🍽️  RESTAURANT BOT  🍽️                      
+     Your Personal Dining Assistant              
+                                                 
+     Type 'help' for commands, 'quit' to exit    
+═════════════════════════════════════════════════
     """
     console.print(banner, style="bold blue")
 
@@ -69,7 +67,6 @@ def get_user_input() -> str:
 
 def main() -> None:
     """Main entry point for the restaurant agent CLI."""
-    # Validate configuration
     if not config.validate():
         console.print(
             "[bold red]Error:[/] GEMINI_API_KEY environment variable is not set.\n"
@@ -79,10 +76,8 @@ def main() -> None:
         )
         sys.exit(1)
 
-    # Print banner
     print_banner()
 
-    # Initialize agent with loading indicator
     console.print("[dim]Initializing...[/]")
     try:
         agent = RestaurantAgent()
@@ -93,9 +88,7 @@ def main() -> None:
             traceback.print_exc()
         sys.exit(1)
 
-    # Print welcome message
-    welcome = agent.get_welcome_message()
-    print_response(welcome)
+    print_response(agent.get_welcome_message())
 
     # Main interaction loop
     while True:
@@ -121,10 +114,8 @@ def main() -> None:
                 traceback.print_exc()
             continue
 
-        # Print response
         print_response(response)
 
-        # Handle quit intent
         if intent == Intent.QUIT:
             console.print("\n[bold blue]Goodbye! Enjoy your meal! 🍽️[/]\n")
             break
