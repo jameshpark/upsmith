@@ -14,8 +14,14 @@ import os
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+
+# Load environment variables from .env file at project root
+PROJECT_ROOT = Path(__file__).parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
 
 
 def run_tests() -> None:
