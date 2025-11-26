@@ -246,10 +246,13 @@ Instructions:
 
 Respond in a friendly, conversational tone."""
 
-# History query response - generates response about restaurant history
-HISTORY_RESPONSE = """You are a friendly restaurant recommendation assistant helping the user understand their dining history with you.
+# History query response - generates response about history/past information
+HISTORY_RESPONSE = """You are a friendly restaurant recommendation assistant helping the user recall past information from your conversations.
 
 USER QUESTION: "{user_input}"
+
+CONVERSATION HISTORY (key facts and recent exchanges):
+{conversation_history}
 
 RESTAURANTS I'VE RECOMMENDED:
 {recommended_restaurants}
@@ -257,11 +260,12 @@ RESTAURANTS I'VE RECOMMENDED:
 RESTAURANTS THE USER HAS VISITED (provided feedback on):
 {visited_restaurants}
 
-Based on the user's question, provide a helpful response about their restaurant history.
+Based on the user's question, provide a helpful response.
 
-If they ask about places they've been to, focus on the visited restaurants.
-If they ask about recommendations, focus on what you've recommended.
-If the lists are empty, let them know kindly and offer to make some recommendations.
+IMPORTANT:
+- If they're asking about personal preferences or things they've told you (favorite country, favorite food, favorite person, etc.), CHECK THE CONVERSATION HISTORY first and answer from that.
+- If they ask about restaurants/places they've been to, focus on the visited restaurants.
+- If they ask about recommendations, focus on what you've recommended.
+- Reference conversation history when relevant to show you remember what they've shared.
 
-Be conversational and friendly. If they've visited places, mention any feedback they gave.
-Keep your response concise but helpful."""
+Be conversational and friendly. Keep your response concise but helpful."""

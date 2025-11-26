@@ -478,13 +478,15 @@ class RestaurantAgent:
             return "Thanks for the feedback! I'll keep that in mind for future recommendations."
 
     def _handle_history_query(self, user_input: str) -> str:
-        """Handle queries about restaurant history (visited/recommended)."""
+        """Handle queries about history (conversations, restaurants visited/recommended)."""
         try:
             recommended_summary = self._memory.get_recommended_restaurants_summary()
             visited_summary = self._memory.get_visited_restaurants_summary()
+            conversation_history = self._memory.get_conversation_context()
 
             prompt = HISTORY_RESPONSE.format(
                 user_input=user_input,
+                conversation_history=conversation_history,
                 recommended_restaurants=recommended_summary,
                 visited_restaurants=visited_summary,
             )
