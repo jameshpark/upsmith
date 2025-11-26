@@ -18,6 +18,7 @@ from llm.prompts import (
 from .memory import MemoryManager
 from .router import Intent, IntentRouter
 from .planner import ActionPlanner, ActionPlan, Action, ActionType
+from .status import StatusCallback, get_action_status_message, create_noop_callback
 from tools.preference_extractor import PreferenceExtractorTool
 from tools.restaurant_search import RestaurantSearchTool
 from tools.web_search import WebSearchTool
@@ -77,7 +78,11 @@ class RestaurantAgent:
         else:
             return WELCOME_NEW_USER
 
-    def process(self, user_input: str) -> Tuple[str, Intent]:
+    def process(
+        self,
+        user_input: str,
+        status_callback: StatusCallback | None = None,
+    ) -> Tuple[str, Intent]:
         """
         Process user input and generate a response.
 
@@ -86,10 +91,14 @@ class RestaurantAgent:
 
         Args:
             user_input: The user's message.
+            status_callback: Optional callback to report progress to the user.
 
         Returns:
             Tuple of (response_text, detected_intent).
         """
+        # Use noop callback if none provided
+        report_status = status_callback or create_noop_callback()
+
         user_input = user_input.strip()
 
         if not user_input:
@@ -98,9 +107,11 @@ class RestaurantAgent:
         # Use the action planner to analyze input and create execution plan
         try:
             # Gather context
+            report_status("Loading your preferences...")
             conversation_context = self._build_conversation_context()
 
             # Plan
+            report_status("Understanding your request...")
             plan = self._planner.plan(user_input, conversation_context)
 
             if config.DEBUG:
@@ -109,7 +120,7 @@ class RestaurantAgent:
                     print(f"[DEBUG]   - {action.action_type.value}: {action.context[:50]}...")
 
             # Execute
-            results = self._execute_plan(plan)
+            results = self._execute_plan(plan, report_status)
 
             # Determine primary intent for return value (for quit handling, etc.)
             primary_intent = self._action_type_to_intent(
@@ -120,6 +131,7 @@ class RestaurantAgent:
             if len(results) == 1:
                 response = results[0]
             else:
+                report_status("Preparing response...")
                 response = self._aggregate_responses(results, plan)
 
             # Record conversation turn (don't record quit)
@@ -139,22 +151,41 @@ class RestaurantAgent:
                 traceback.print_exc()
 
             # Fallback to simple routing on error
-            return self._fallback_process(user_input)
+            return self._fallback_process(user_input, report_status)
 
-    def _fallback_process(self, user_input: str) -> Tuple[str, Intent]:
+    def _fallback_process(
+        self,
+        user_input: str,
+        report_status: StatusCallback,
+    ) -> Tuple[str, Intent]:
         """
         Fallback to simple intent routing if planning fails.
 
         Args:
             user_input: The user's message.
+            report_status: Callback to report progress to the user.
 
         Returns:
             Tuple of (response_text, detected_intent).
         """
+        report_status("Analyzing your request...")
         intent, confidence = self._router.classify(user_input)
 
         if config.DEBUG:
             print(f"[DEBUG] Fallback routing - Intent: {intent.value}, Confidence: {confidence:.2f}")
+
+        # Map intents to status messages for the fallback path
+        intent_status_map = {
+            Intent.GENERAL_CHAT: "Thinking...",
+            Intent.RESTAURANT_SEARCH: "Searching for restaurants...",
+            Intent.PREFERENCE_UPDATE: "Noting your preferences...",
+            Intent.FEEDBACK: "Recording your feedback...",
+            Intent.HISTORY_QUERY: "Checking your history...",
+            Intent.WEB_SEARCH: "Searching the web...",
+            Intent.HELP: "Getting help info...",
+            Intent.QUIT: "Saving your data...",
+        }
+        report_status(intent_status_map.get(intent, "Processing..."))
 
         handlers = {
             Intent.GENERAL_CHAT: self._handle_general_chat,
@@ -201,12 +232,17 @@ class RestaurantAgent:
 
         return " | ".join(parts) if parts else "New conversation, no prior context."
 
-    def _execute_plan(self, plan: ActionPlan) -> List[str]:
+    def _execute_plan(
+        self,
+        plan: ActionPlan,
+        report_status: StatusCallback,
+    ) -> List[str]:
         """
         Execute all actions in the plan and collect results.
 
         Args:
             plan: The action plan to execute.
+            report_status: Callback to report progress to the user.
 
         Returns:
             List of response strings from each action.
@@ -215,6 +251,10 @@ class RestaurantAgent:
 
         for action in plan.actions:
             try:
+                # Report status for this action type
+                status_msg = get_action_status_message(action.action_type)
+                report_status(status_msg)
+
                 result = self._execute_action(action)
                 if result:  # Only add non-empty results
                     results.append(result)

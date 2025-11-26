@@ -17,8 +17,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 from rich.console import Console
 from rich.panel import Panel
 from rich.markdown import Markdown
-from rich.spinner import Spinner
-from rich.live import Live
 
 from config import config
 from agent.core import RestaurantAgent
@@ -97,15 +95,18 @@ def main() -> None:
         if not user_input:
             continue
 
-        # Process with loading indicator for longer operations
+        # Process with dynamic status indicator showing progress
         try:
-            with Live(
-                Spinner("dots", text="[dim]Thinking...[/]"),
-                console=console,
-                transient=True,
-                refresh_per_second=10,
-            ):
-                response, intent = agent.process(user_input)
+            with console.status(
+                "[dim]Processing...[/]",
+                spinner="dots",
+                spinner_style="dim",
+            ) as status:
+                # Create callback to update status display
+                def update_status(msg: str) -> None:
+                    status.update(f"[dim]{msg}[/]")
+
+                response, intent = agent.process(user_input, status_callback=update_status)
 
         except Exception as e:
             console.print(f"[bold red]Error:[/] {e}", style="red")
